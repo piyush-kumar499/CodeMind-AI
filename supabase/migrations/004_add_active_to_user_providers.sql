@@ -1,0 +1,1 @@
+ALTER TABLE public.user_providers ADD COLUMN active BOOLEAN DEFAULT false;

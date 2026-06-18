@@ -1,0 +1,48 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export const useUiStore = create(
+  persist(
+    (set) => ({
+  sidebarMode: 'full',
+  commandPaletteOpen: false,
+  settingsOpen: false,
+  apiProviderOpen: false,
+  activeView: 'chat',
+  streaming: false,
+  pendingSuggestion: null,
+  logViewerOpen: false,
+  modelManagerOpen: false,
+  profileSettingsOpen: false,
+  settingsHubOpen: false,
+  settingsTab: 'general',
+  authModalOpen: false,
+  authModalTab: 'login',
+  abortController: null,
+  newChatSignal: 0,
+
+  signalNewChat: () => set((s) => ({ newChatSignal: s.newChatSignal + 1 })),
+  toggleSidebar: () => set((s) => ({ sidebarMode: s.sidebarMode === 'full' ? 'mini' : 'full' })),
+  setSidebarMini: () => set({ sidebarMode: 'mini' }),
+  setSidebarFull: () => set({ sidebarMode: 'full' }),
+  toggleCommandPalette: () => set((s) => ({ commandPaletteOpen: !s.commandPaletteOpen })),
+  toggleSettings: () => set((s) => ({ settingsOpen: !s.settingsOpen })),
+  toggleApiProvider: () => set((s) => ({ apiProviderOpen: !s.apiProviderOpen })),
+  setActiveView: (view) => set({ activeView: view }),
+  setStreaming: (s) => set({ streaming: s }),
+  setPendingSuggestion: (text) => set({ pendingSuggestion: text }),
+  clearPendingSuggestion: () => set({ pendingSuggestion: null }),
+  toggleLogViewer: () => set((s) => ({ logViewerOpen: !s.logViewerOpen })),
+  toggleModelManager: () => set((s) => ({ modelManagerOpen: !s.modelManagerOpen })),
+  toggleProfileSettings: () => set((s) => ({ profileSettingsOpen: !s.profileSettingsOpen })),
+  openSettingsHub: (tab) => set({ settingsHubOpen: true, settingsTab: tab || 'general' }),
+  closeSettingsHub: () => set({ settingsHubOpen: false }),
+  setSettingsTab: (tab) => set({ settingsTab: tab }),
+  openAuthModal: (tab) => set({ authModalOpen: true, authModalTab: tab || 'login' }),
+  closeAuthModal: () => set({ authModalOpen: false }),
+  setAbortController: (ctrl) => set({ abortController: ctrl }),
+  closeAll: () => set({ commandPaletteOpen: false, settingsOpen: false, apiProviderOpen: false, logViewerOpen: false, modelManagerOpen: false, profileSettingsOpen: false, settingsHubOpen: false, authModalOpen: false }),
+}),
+    { name: 'codemind-ui', partialize: (s) => ({ sidebarMode: s.sidebarMode }) },
+  ),
+);
