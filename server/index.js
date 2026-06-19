@@ -25,6 +25,14 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// Verify SMTP connection on startup
+transporter.verify().then(() => {
+  console.log('SMTP connection verified');
+}).catch((err) => {
+  console.error('SMTP connection FAILED:', err.message);
+  console.error('Check SMTP_USER and SMTP_PASS in .env');
+});
+
 function generateOtp() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
@@ -71,7 +79,7 @@ app.post('/api/send-otp', async (req, res) => {
       `,
     });
 
-    console.log(`OTP sent to ${email}`);
+    console.log(`OTP ${code} sent to ${email}`);
     res.json({ success: true });
   } catch (err) {
     console.error('send-otp error:', err);
@@ -178,7 +186,7 @@ app.post('/api/resend-otp', async (req, res) => {
       `,
     });
 
-    console.log(`OTP resent to ${email}`);
+    console.log(`OTP ${code} resent to ${email}`);
     res.json({ success: true });
   } catch (err) {
     console.error('resend-otp error:', err);

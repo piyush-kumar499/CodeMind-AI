@@ -67,7 +67,13 @@ export const useAuthStore = create((set, get) => ({
       if (i < retries - 1) await new Promise((r) => setTimeout(r, 1500));
     }
     if (!profile) {
-      set({ authLoading: false, authStep: 'unauthenticated' });
+      // Don't overwrite verify-otp/authenticated if profile query fails (trigger might be slow)
+      const { authStep } = get();
+      if (authStep === 'loading' || authStep === 'unauthenticated') {
+        set({ authLoading: false, authStep: 'unauthenticated' });
+      } else {
+        set({ authLoading: false });
+      }
       return;
     }
     set({
@@ -148,11 +154,17 @@ export const useAuthStore = create((set, get) => ({
       set({ user: data.user, _otpPassword: password });
     }
 
-    const res = await fetch('/api/send-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
+    let res;
+    try {
+      res = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+    } catch (e) {
+      set({ otpError: 'Cannot reach server. Make sure the server is running.' });
+      return false;
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -175,20 +187,25 @@ export const useAuthStore = create((set, get) => ({
   verifyOtp: async ({ email, code }) => {
     set({ otpError: '' });
 
-    const res = await fetch('/api/verify-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, code }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      const attempts = get().otpAttempts - 1;
-      set({
-        otpError: err.error || 'Invalid or expired OTP.',
-        otpAttempts: attempts,
-        otpAttemptsExhausted: attempts <= 0,
+    try {
+      const res = await fetch('/api/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code }),
       });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const attempts = get().otpAttempts - 1;
+        set({
+          otpError: err.error || 'Invalid or expired OTP.',
+          otpAttempts: attempts,
+          otpAttemptsExhausted: attempts <= 0,
+        });
+        return false;
+      }
+    } catch (e) {
+      set({ otpError: 'Network error. Please check your connection and try again.' });
       return false;
     }
 
@@ -197,12 +214,16 @@ export const useAuthStore = create((set, get) => ({
     if (!session && _otpPassword) {
       const pw = _otpPassword;
       set({ _otpPassword: '' });
-      const { data: sessionData, error: signInErr } = await supabase.auth.signInWithPassword({
-        email,
-        password: pw,
-      });
-      if (!signInErr && sessionData?.session) {
-        set({ user: sessionData.user, session: sessionData.session });
+      try {
+        const { data: sessionData, error: signInErr } = await supabase.auth.signInWithPassword({
+          email,
+          password: pw,
+        });
+        if (!signInErr && sessionData?.session) {
+          set({ user: sessionData.user, session: sessionData.session });
+        }
+      } catch (e) {
+        // sign-in failed, user can still log in manually
       }
     }
 
