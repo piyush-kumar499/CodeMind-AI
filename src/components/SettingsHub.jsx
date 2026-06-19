@@ -371,6 +371,14 @@ export function ProvidersTab({ showAddForm: externalShowAddForm, onToggleAddForm
         </div>
       )}
 
+      <button
+        onClick={toggleAddForm}
+        className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl bg-accent text-white hover:bg-accent/90 shadow-sm shadow-accent/20 hover:shadow-md hover:shadow-accent/30 transition-all"
+      >
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+        {showAddForm ? 'Cancel' : '+ Add Provider'}
+      </button>
+
       {showAddForm && (
         <div className="bg-bg-primary rounded-2xl border border-border p-5 space-y-4 animate-fade-in shadow-sm">
           <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-text-tertiary">New Provider</h3>

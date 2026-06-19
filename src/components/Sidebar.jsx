@@ -6,7 +6,7 @@ import { useChatStore } from '../store/chatStore';
 import { groupByDate, truncate } from '../lib/utils';
 import ProfilePopover from './ProfilePopover';
 
-function SidebarInner() {
+function SidebarInner({ onMobileClose }) {
   const navigate = useNavigate();
   const sidebarMode = useUiStore((s) => s.sidebarMode);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
@@ -63,7 +63,7 @@ function SidebarInner() {
     setRenaming(null);
   };
 
-  const isMini = sidebarMode === 'mini';
+  const isMini = sidebarMode === 'mini' && !onMobileClose;
 
   // ----- Mini Sidebar (~52px, icons only) -----
   const miniSidebar = (
@@ -81,7 +81,7 @@ function SidebarInner() {
 
       {/* New Chat */}
       <button
-        onClick={() => { newChat(); signalNewChat(); navigate('/new'); }}
+        onClick={() => { newChat(); signalNewChat(); navigate('/new'); onMobileClose?.(); }}
         className="p-2 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors"
         title="New Chat (Ctrl+N)"
       >
@@ -102,7 +102,7 @@ function SidebarInner() {
 
         {/* Settings */}
       <button
-        onClick={() => navigate('/settings/general', { state: { bg: window.location.pathname } })}
+        onClick={() => { navigate('/settings/general', { state: { bg: window.location.pathname } }); onMobileClose?.(); }}
         className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-tertiary transition-colors"
         title="Settings"
       >
@@ -146,12 +146,17 @@ function SidebarInner() {
             <span className="text-xl">🧠</span>
             <span className="font-semibold text-base tracking-tight">CodeMind</span>
           </div>
-          <button onClick={toggleSidebar} className="p-1.5 rounded-lg hover:bg-bg-tertiary text-text-secondary hover:text-text-primary transition-colors">
+          <button onClick={toggleSidebar} className="max-md:hidden p-1.5 rounded-lg hover:bg-bg-tertiary text-text-secondary hover:text-text-primary transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3H5a2 2 0 00-2 2v14a2 2 0 002 2h4m0-18h10a2 2 0 012 2v14a2 2 0 01-2 2H9m0-18v18" /></svg>
           </button>
+          {onMobileClose && (
+            <button onClick={onMobileClose} className="md:hidden p-1.5 rounded-lg hover:bg-bg-tertiary text-text-secondary hover:text-text-primary transition-colors">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          )}
         </div>
         <button
-          onClick={() => { newChat(); signalNewChat(); navigate('/new'); }}
+          onClick={() => { newChat(); signalNewChat(); navigate('/new'); onMobileClose?.(); }}
           className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-accent hover:bg-accent/90 text-white text-sm font-medium transition-all hover:shadow-lg hover:shadow-accent/20"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -193,7 +198,7 @@ function SidebarInner() {
               {group.items.map((chat) => (
                 <div
                   key={chat.id}
-              onClick={() => navigate('/chat/' + chat.id)}
+                  onClick={() => { navigate('/chat/' + chat.id); onMobileClose?.(); }}
                   className={`group relative flex items-center px-3 py-2 rounded-lg cursor-pointer text-sm transition-all ${
                     currentChatId === chat.id
                       ? 'bg-accent/10 text-text-primary border border-accent/20'
@@ -245,7 +250,7 @@ function SidebarInner() {
       {/* Settings */}
       <div className="border-t border-border">
         <button
-          onClick={() => navigate('/settings/general', { state: { bg: window.location.pathname } })}
+          onClick={() => { navigate('/settings/general', { state: { bg: window.location.pathname } }); onMobileClose?.(); }}
           className="w-full flex items-center gap-2.5 px-3 py-2.5 hover:bg-bg-tertiary transition-colors"
         >
           <svg className="w-5 h-5 text-text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -260,7 +265,7 @@ function SidebarInner() {
         {authStep === 'unauthenticated' ? (
           <div className="flex gap-1.5 p-2">
             <button
-              onClick={() => navigate('/auth/login', { state: { bg: window.location.pathname } })}
+              onClick={() => { navigate('/auth/login', { state: { bg: window.location.pathname } }); onMobileClose?.(); }}
               className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors"
             >
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -269,7 +274,7 @@ function SidebarInner() {
               Login
             </button>
             <button
-              onClick={() => navigate('/auth/register', { state: { bg: window.location.pathname } })}
+              onClick={() => { navigate('/auth/register', { state: { bg: window.location.pathname } }); onMobileClose?.(); }}
               className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors"
             >
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -362,7 +367,7 @@ function SidebarInner() {
                   {group.items.map((chat) => (
                     <div
                       key={chat.id}
-                      onClick={() => { navigate('/chat/' + chat.id); setSearchOpen(false); }}
+                      onClick={() => { navigate('/chat/' + chat.id); setSearchOpen(false); onMobileClose?.(); }}
                       className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl cursor-pointer text-sm transition-all ${
                         currentChatId === chat.id
                           ? 'bg-accent/10 text-text-primary shadow-sm shadow-accent/5 border border-accent/20'

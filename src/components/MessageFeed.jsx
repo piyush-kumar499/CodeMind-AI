@@ -24,6 +24,8 @@ export default function MessageFeed() {
   const sharedByName = useChatStore((s) => s.sharedByName);
   const streaming = useUiStore((s) => s.streaming);
   const setStreaming = useUiStore((s) => s.setStreaming);
+  const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
+  const openMobileSidebar = useUiStore((s) => s.openMobileSidebar);
   const bottomRef = useRef(null);
   const scrollRef = useRef(null);
   const userScrolledAwayRef = useRef(false);
@@ -250,9 +252,21 @@ export default function MessageFeed() {
   return (
     <div ref={scrollRef} className="flex-1 overflow-y-auto relative">
       {currentChatId && (
-        <div ref={headerRef} className="sticky top-0 z-20 flex items-center justify-between h-11 px-4 bg-bg-primary/80 backdrop-blur-sm">
+        <div ref={headerRef} className="sticky top-0 z-20 flex items-center justify-between h-11 md:px-4 px-4 bg-bg-primary/80 backdrop-blur-sm">
           {/* Left: title */}
           <div className="flex items-center gap-1 min-w-0 relative">
+            {/* Mobile hamburger - hidden when sidebar is open */}
+            {!mobileSidebarOpen && (
+              <button
+                onClick={openMobileSidebar}
+                className="md:hidden p-1.5 -ml-1 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-tertiary transition-colors shrink-0"
+                aria-label="Open sidebar"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+            )}
             {!readOnly && renaming ? (
               <div className="flex items-center gap-2 min-w-0 max-w-[360px]">
                 <input
@@ -319,7 +333,7 @@ export default function MessageFeed() {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
-                Share
+                <span className="hidden md:inline">Share</span>
               </button>
               {shareOpen && (
                 <div className="absolute top-full right-0 mt-1 w-52 bg-bg-secondary border border-border rounded-xl shadow-2xl z-[200] p-1.5 space-y-0.5">
@@ -389,7 +403,7 @@ export default function MessageFeed() {
           New responses
         </button>
       )}
-      <div className="mx-auto" style={{ maxWidth: '795px', padding: '0 24px' }}>
+      <div className="mx-auto px-3 md:px-6" style={{ maxWidth: '795px' }}>
         <div className="py-8 space-y-6">
           {visibleMessages.map((msg, idx) => {
             const precedingUserMsg = msg.role === 'assistant'

@@ -36,6 +36,9 @@ function AppShell() {
 
   const toggleCommandPalette = useUiStore((s) => s.toggleCommandPalette);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
+  const openMobileSidebar = useUiStore((s) => s.openMobileSidebar);
+  const closeMobileSidebar = useUiStore((s) => s.closeMobileSidebar);
   const fetchModelsForAllProviders = useChatStore((s) => s.fetchModelsForAllProviders);
   const newChat = useChatStore((s) => s.newChat);
   const location = useLocation();
@@ -84,6 +87,7 @@ function AppShell() {
         navigate('/settings/general', { state: { bg: window.location.pathname } });
       }
       if (e.key === 'Escape') {
+        useUiStore.getState().closeMobileSidebar();
         useUiStore.getState().closeAll();
         if (isSettings || isAuth) {
           if (isAuth) useAuthStore.getState().resetForgotFlow();
@@ -143,7 +147,32 @@ function AppShell() {
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <Sidebar />
+      {/* Hamburger menu for mobile - only on home routes and only when sidebar is closed */}
+      {!mobileSidebarOpen && (pathname === '/' || pathname === '/new') && (
+        <button
+          onClick={openMobileSidebar}
+          className="md:hidden fixed top-3 left-3 z-50 p-2 rounded-xl bg-bg-secondary/90 backdrop-blur-sm border border-border shadow-lg text-text-secondary hover:text-text-primary transition-colors"
+          aria-label="Open sidebar"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      )}
+
+      {/* Mobile sidebar overlay */}
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={closeMobileSidebar} />
+          <div className="relative w-[260px] h-full animate-slide-in-left">
+            <Sidebar onMobileClose={closeMobileSidebar} />
+          </div>
+        </div>
+      )}
+
+      <div className="max-md:hidden">
+        <Sidebar />
+      </div>
       <div className="flex-1 flex flex-col min-w-0 relative">
         <Routes>
           <Route index element={<HomeView />} />
@@ -161,15 +190,15 @@ function AppShell() {
       {/* Settings modal overlay */}
       {isSettings && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center" onClick={closeSettings}>
-          <div className="absolute inset-0 bg-black/60" />
+          <div className="absolute inset-0 bg-black/60 max-md:hidden" />
           <div
-            className="relative w-[90vw] h-[85vh] max-w-6xl bg-bg-secondary border border-border rounded-2xl shadow-2xl flex animate-fade-in"
+            className="relative w-full h-full md:w-[90vw] md:h-[85vh] md:max-w-6xl bg-bg-secondary md:border md:border-border md:rounded-2xl md:shadow-2xl flex animate-fade-in"
             onClick={(e) => e.stopPropagation()}
           >
             <SettingsPage tab={settingsTab} onClose={closeSettings} onDirtyChange={(d) => { modelsDirtyRef.current = d; }} />
             <button
               onClick={closeSettings}
-              className="absolute -top-3 -right-3 z-10 p-2 rounded-xl bg-bg-secondary border border-border shadow-lg hover:bg-bg-secondary text-text-secondary hover:text-text-primary transition-colors"
+              className="max-md:hidden absolute -top-3 -right-3 z-10 p-2 rounded-xl bg-bg-secondary border border-border shadow-lg hover:bg-bg-secondary text-text-secondary hover:text-text-primary transition-colors"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -182,9 +211,9 @@ function AppShell() {
       {/* Auth modal overlay */}
       {isAuth && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center" onClick={closeAuth}>
-          <div className="absolute inset-0 bg-black/60" />
+          <div className="absolute inset-0 bg-black/60 max-md:hidden" />
           <div
-            className="relative bg-bg-primary rounded-2xl overflow-hidden shadow-2xl w-full h-full lg:w-[900px] lg:h-[600px]"
+            className="relative bg-bg-primary md:rounded-2xl overflow-hidden shadow-2xl w-full h-full md:w-[900px] md:h-[600px]"
             onClick={(e) => e.stopPropagation()}
           >
             {authTab === 'forgot-password' ? (

@@ -248,7 +248,7 @@ function MessageInner({ message, isStreaming, onEdit, precedingUserMsg, onSwitch
       </div>
 
       {/* Content */}
-      <div className={`group relative ${isUser ? 'max-w-[75%]' : 'w-full max-w-full'}`}>
+      <div className={`group relative ${isUser ? 'max-w-[85%] md:max-w-[75%]' : 'w-full max-w-full'}`}>
         {editing ? (
           <div className="bg-user-msg-bg rounded-2xl overflow-hidden border border-border/60">
             <textarea value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={handleKeyDown}
@@ -262,7 +262,7 @@ function MessageInner({ message, isStreaming, onEdit, precedingUserMsg, onSwitch
           <div className={`${isUser ? 'bg-user-msg-bg rounded-2xl rounded-br-sm px-4 py-2.5 border border-border/40' : 'py-1'}`}>
             {isUser ? (
               <>
-                <p className="text-[15px] text-text-primary leading-[1.65] whitespace-pre-wrap">{expanded ? message?.content : lines.slice(0, 5).join('\n')}</p>
+                <p className="text-[15px] max-md:text-[14px] text-text-primary leading-[1.65] whitespace-pre-wrap">{expanded ? message?.content : lines.slice(0, 5).join('\n')}</p>
                 {isLong && (
                   <button onClick={() => setExpanded(!expanded)} className="text-xs text-accent hover:text-accent/80 mt-0.5 transition-colors">
                     {expanded ? 'Show less' : 'Show more'}

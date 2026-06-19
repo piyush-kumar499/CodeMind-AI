@@ -426,7 +426,7 @@ export default function InputArea({ onTyping, centered }) {
     <>
       {/* Normal input bar */}
       <div>
-        <div className="mx-auto" style={{ maxWidth: '795px', padding: centered ? '0' : '0 16px' }}>
+        <div className="mx-auto max-md:px-2 md:px-4" style={{ maxWidth: '795px', padding: centered ? '0' : undefined }}>
           {error && (
             <div className="flex items-center gap-2 px-3 py-1.5 mt-1 rounded-lg bg-accent-danger/10 border border-accent-danger/20 text-accent-danger text-[11px]">
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -480,7 +480,7 @@ export default function InputArea({ onTyping, centered }) {
                 e.target.value = '';
               }}
             />
-            <div className={`bg-[#ffffff] dark:bg-[#ffffff] border-[1.5px] border-[#e5e5e5] dark:border-[#e5e5e5] rounded-3xl px-4 pt-[14px] pb-3 flex flex-col transition-all focus-within:border-[#d0d0d0] dark:focus-within:border-[#d0d0d0] focus-within:shadow-[0_2px_12px_rgba(0,0,0,0.07)] dark:focus-within:shadow-[0_2px_12px_rgba(0,0,0,0.2)] ${centered ? 'max-w-[720px] mx-auto px-6 pt-5 pb-4' : ''}`}>
+            <div className={`bg-[#ffffff] dark:bg-[#ffffff] border-[1.5px] border-[#e5e5e5] dark:border-[#e5e5e5] rounded-3xl md:px-4 px-3 pt-[14px] pb-3 flex flex-col transition-all focus-within:border-[#d0d0d0] dark:focus-within:border-[#d0d0d0] focus-within:shadow-[0_2px_12px_rgba(0,0,0,0.07)] dark:focus-within:shadow-[0_2px_12px_rgba(0,0,0,0.2)] ${centered ? 'max-w-[720px] mx-auto px-4 md:px-6 pt-4 md:pt-5 pb-4' : ''}`}>
               <textarea
                 ref={textareaRef}
                 rows={centered ? 3 : 1}
@@ -493,7 +493,7 @@ export default function InputArea({ onTyping, centered }) {
                     ? 'AI is generating...'
                     : "Message CodeMind..."
                 }
-                className={`w-full block bg-transparent text-[15px] text-text-primary placeholder-[#aaaaaa] outline-none resize-none overflow-y-hidden disabled:opacity-50 leading-[1.6] m-0 mb-[10px] ${centered ? 'text-[16px]' : ''}`}
+                className={`w-full block bg-transparent text-[15px] max-md:text-[14px] text-text-primary placeholder-[#aaaaaa] outline-none resize-none overflow-y-hidden disabled:opacity-50 leading-[1.6] m-0 mb-[10px] ${centered ? 'text-[16px] max-md:text-[15px]' : ''}`}
                 style={{ maxHeight: '180px' }}
                 maxLength={4000}
               />
@@ -504,11 +504,11 @@ export default function InputArea({ onTyping, centered }) {
                   title="Attach file"
                 >
                   <svg className="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
-                  Attach
+                  <span className="hidden md:inline">Attach</span>
                 </button>
                 <button className="flex items-center gap-[5px] px-2 py-[5px] h-[30px] rounded-[8px] text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors text-[13px] font-medium" title="Web search">
                   <svg className="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  Search
+                  <span className="hidden md:inline">Search</span>
                 </button>
                 {atMaxHeight && !expanded && (
                   <button
@@ -531,8 +531,19 @@ export default function InputArea({ onTyping, centered }) {
                     <span className="max-w-[100px] truncate">{currentModel ? ((modelsByProvider[currentProvider]?.find((m) => m.id === currentModel)?.name || getPlatformProviderForModel(currentModel)?.models.find((m) => m.id === currentModel)?.name) || currentModel) : 'Select model'}</span>
                     <svg className="w-3 h-3 text-text-tertiary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                   </button>
+                  {/* Mobile backdrop */}
                   {modelSelectOpen && (
-                    <div className="absolute bottom-full right-0 mb-2 w-72 bg-bg-secondary border border-border rounded-xl shadow-2xl z-[200]">
+                    <div className="md:hidden fixed inset-0 z-[250] bg-black/50" onClick={() => setModelSelectOpen(false)} />
+                  )}
+                  {modelSelectOpen && (
+                    <div className="
+                      max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-[300] max-md:rounded-t-2xl max-md:max-h-[70vh] max-md:overflow-y-auto max-md:bg-bg-secondary max-md:border max-md:border-border max-md:shadow-2xl
+                      md:absolute md:bottom-full md:right-0 md:mb-2 md:w-72 md:bg-bg-secondary md:border md:border-border md:rounded-xl md:shadow-2xl md:z-[200]
+                    ">
+                      {/* Drag handle for mobile */}
+                      <div className="md:hidden flex justify-center pt-3 pb-1 sticky top-0 bg-bg-secondary z-10">
+                        <div className="w-10 h-1 rounded-full bg-border" />
+                      </div>
                       {(() => {
                         const E = ({ msg, link }) => (
                           <div className="p-4 text-center text-xs text-text-tertiary space-y-2">
@@ -674,6 +685,12 @@ export default function InputArea({ onTyping, centered }) {
                           </>
                         );
                       })()}
+                      {/* Close button for mobile */}
+                      <div className="md:hidden p-3 border-t border-border sticky bottom-0 bg-bg-secondary">
+                        <button onClick={() => setModelSelectOpen(false)} className="w-full py-2.5 text-sm font-medium rounded-lg bg-bg-tertiary text-text-secondary hover:text-text-primary transition-colors">
+                          Close
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

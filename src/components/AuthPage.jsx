@@ -189,7 +189,7 @@ export default function AuthPage({ initialTab }) {
 
   // Shared left panel
   const leftPanel = (
-    <div className="hidden lg:flex flex-1 items-center justify-center bg-gradient-to-br from-accent/5 to-bg-primary">
+    <div className="hidden md:flex flex-1 items-center justify-center bg-gradient-to-br from-accent/5 to-bg-primary">
       <div className="text-center max-w-md">
         <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-accent/10 flex items-center justify-center">
           <svg className="w-8 h-8 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -208,9 +208,18 @@ export default function AuthPage({ initialTab }) {
   if (authStep === 'verify-otp') {
     const isExhausted = otpAttempts <= 0;
     return (
-      <div className="h-full flex bg-bg-primary overflow-hidden">
+      <div className="h-full flex flex-col md:flex-row bg-bg-primary overflow-hidden">
+        {/* Mobile branding */}
+        <div className="md:hidden flex items-center justify-center pt-8 pb-4 px-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+              <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" /></svg>
+            </div>
+            <span className="text-lg font-semibold text-text-primary">CodeMind</span>
+          </div>
+        </div>
         {leftPanel}
-        <div className="flex-1 flex items-center justify-center p-8">
+        <div className="flex-1 flex items-center justify-center p-4 md:p-8">
           <div className="w-full max-w-sm text-center">
             <div className="w-14 h-14 mx-auto mb-6 rounded-2xl bg-accent/10 flex items-center justify-center">
               <svg className="w-7 h-7 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -221,7 +230,7 @@ export default function AuthPage({ initialTab }) {
             <p className="text-sm text-text-secondary mb-1">We sent a 6-digit code to</p>
             <p className="text-sm text-text-primary font-semibold mb-6">{otpEmail}</p>
 
-            <div className={`flex justify-center gap-3 mb-6 ${otpShake ? 'animate-shake' : ''}`} onPaste={handleOtpPaste}>
+            <div className={`flex justify-center gap-2 md:gap-3 mb-6 ${otpShake ? 'animate-shake' : ''}`} onPaste={handleOtpPaste}>
               {otpCode.map((digit, i) => (
                 <input
                   key={i}
@@ -233,7 +242,7 @@ export default function AuthPage({ initialTab }) {
                   onChange={(e) => handleOtpChange(i, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(i, e)}
                   disabled={isExhausted}
-                  className={`w-11 h-14 text-center text-lg font-semibold text-text-primary bg-bg-secondary border-2 rounded-xl outline-none transition-all
+                  className={`w-10 md:w-11 h-12 md:h-14 text-center text-lg font-semibold text-text-primary bg-bg-secondary border-2 rounded-xl outline-none transition-all
                     ${isExhausted ? 'border-border/50 opacity-40 cursor-not-allowed' : otpError ? 'border-accent-danger' : 'border-border focus:border-accent focus:shadow-[0_0_0_3px_rgba(99,102,241,0.15)]'}
                   `}
                 />
@@ -306,9 +315,18 @@ export default function AuthPage({ initialTab }) {
 
   // ===== Login / Register View =====
   return (
-    <div className="h-full flex bg-bg-primary overflow-hidden">
+    <div className="h-full flex flex-col md:flex-row bg-bg-primary overflow-hidden overflow-y-auto">
+      {/* Mobile branding */}
+      <div className="md:hidden flex items-center justify-center pt-8 pb-2 px-4">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+            <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" /></svg>
+          </div>
+          <span className="text-lg font-semibold text-text-primary">CodeMind</span>
+        </div>
+      </div>
       {leftPanel}
-      <div className="flex-1 flex items-center justify-center p-8">
+      <div className="flex-1 flex items-center justify-center p-4 md:p-8">
         <div className="w-full max-w-sm">
           <div className="flex mb-8 bg-bg-secondary rounded-lg p-1">
             <button

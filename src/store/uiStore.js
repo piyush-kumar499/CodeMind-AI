@@ -20,6 +20,7 @@ export const useUiStore = create(
   authModalTab: 'login',
   abortController: null,
   newChatSignal: 0,
+  mobileSidebarOpen: false,
 
   signalNewChat: () => set((s) => ({ newChatSignal: s.newChatSignal + 1 })),
   toggleSidebar: () => set((s) => ({ sidebarMode: s.sidebarMode === 'full' ? 'mini' : 'full' })),
@@ -41,6 +42,9 @@ export const useUiStore = create(
   openAuthModal: (tab) => set({ authModalOpen: true, authModalTab: tab || 'login' }),
   closeAuthModal: () => set({ authModalOpen: false }),
   setAbortController: (ctrl) => set({ abortController: ctrl }),
+  toggleMobileSidebar: () => set((s) => ({ mobileSidebarOpen: !s.mobileSidebarOpen })),
+  openMobileSidebar: () => set({ mobileSidebarOpen: true }),
+  closeMobileSidebar: () => set({ mobileSidebarOpen: false }),
   closeAll: () => set({ commandPaletteOpen: false, settingsOpen: false, apiProviderOpen: false, logViewerOpen: false, modelManagerOpen: false, profileSettingsOpen: false, settingsHubOpen: false, authModalOpen: false }),
 }),
     { name: 'codemind-ui', partialize: (s) => ({ sidebarMode: s.sidebarMode }) },
