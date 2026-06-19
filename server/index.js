@@ -121,6 +121,16 @@ app.post('/api/verify-otp', async (req, res) => {
         .from('profiles')
         .update({ email_verified: true })
         .eq('id', profile.id);
+
+      // Also confirm the user in Supabase Auth so signInWithPassword works
+      // regardless of Supabase email confirmation setting
+      const { error: confirmErr } = await supabase.auth.admin.updateUserById(
+        profile.id,
+        { email_confirm: true }
+      );
+      if (confirmErr) {
+        console.error('Failed to confirm auth user:', confirmErr);
+      }
     }
 
     console.log(`OTP verified for ${email}`);

@@ -11,6 +11,7 @@ export const useAuthStore = create((set, get) => ({
   authStep: 'loading',
   otpSent: false,
   otpError: '',
+  loginError: '',
   otpEmail: '',
   registerName: { first: '', last: '' },
   showWelcome: false,
@@ -19,6 +20,8 @@ export const useAuthStore = create((set, get) => ({
   // --- OTP verification state ---
   otpAttempts: 4,
   otpAttemptsExhausted: false,
+  // Temporary password store for signing in after OTP verification (never persisted)
+  _otpPassword: '',
 
   // --- Forgot Password state ---
   forgotStep: 'email',
@@ -37,13 +40,14 @@ export const useAuthStore = create((set, get) => ({
     }
 
     supabase.auth.onAuthStateChange((event, session) => {
+      const currentStep = get().authStep;
       set({ session, user: session?.user ?? null });
 
       if (event === 'SIGNED_IN' && session) {
         get().refreshProfile();
       }
 
-      if (!session) {
+      if (!session && currentStep !== 'verify-otp') {
         set({
           profile: null, authStep: 'unauthenticated', authLoading: false,
           otpEmail: '', otpSent: false, otpError: '',
@@ -137,6 +141,13 @@ export const useAuthStore = create((set, get) => ({
       return false;
     }
 
+    // Save user/session from signUp so refreshProfile can find the user
+    if (data.session) {
+      set({ user: data.user, session: data.session, _otpPassword: '' });
+    } else {
+      set({ user: data.user, _otpPassword: password });
+    }
+
     const res = await fetch('/api/send-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -179,6 +190,20 @@ export const useAuthStore = create((set, get) => ({
         otpAttemptsExhausted: attempts <= 0,
       });
       return false;
+    }
+
+    // If no session yet (e.g. Supabase email confirmation enabled), sign in now
+    const { session, _otpPassword } = get();
+    if (!session && _otpPassword) {
+      const pw = _otpPassword;
+      set({ _otpPassword: '' });
+      const { data: sessionData, error: signInErr } = await supabase.auth.signInWithPassword({
+        email,
+        password: pw,
+      });
+      if (!signInErr && sessionData?.session) {
+        set({ user: sessionData.user, session: sessionData.session });
+      }
     }
 
     await get().refreshProfile();
@@ -261,9 +286,9 @@ export const useAuthStore = create((set, get) => ({
     await supabase.auth.signOut();
     set({
       user: null, profile: null, session: null,
-      authStep: 'unauthenticated', otpSent: false, otpError: '',
+      authStep: 'unauthenticated', otpSent: false, otpError: '', loginError: '',
       otpEmail: '', registerName: { first: '', last: '' }, showWelcome: false,
-      otpAttempts: 4, otpAttemptsExhausted: false,
+      otpAttempts: 4, otpAttemptsExhausted: false, _otpPassword: '',
       forgotStep: 'email', forgotEmail: '', forgotError: '', forgotAttempts: 4,
     });
     const { useChatStore } = await import('../store/chatStore');

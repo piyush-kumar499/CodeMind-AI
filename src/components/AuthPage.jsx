@@ -17,6 +17,7 @@ const getPasswordStrength = (pw) => {
 
 export default function AuthPage({ initialTab }) {
   const { register, login, otpError, loginError, authLoading, authStep, otpEmail, otpAttempts, registerName, verifyOtp, resendOtp, logout } = useAuthStore();
+  const storeSetState = useAuthStore.setState;
   const [tab, setTab] = useState(initialTab || 'login');
   const navigate = useNavigate();
   const location = useLocation();
@@ -121,6 +122,7 @@ export default function AuthPage({ initialTab }) {
     setTab(t);
     setErrors({});
     setMatchError('');
+    storeSetState({ otpError: '', loginError: '' });
     navigate(t === 'login' ? '/auth/login' : '/auth/register', { replace: true, state: { bg: location.state?.bg } });
   };
 
