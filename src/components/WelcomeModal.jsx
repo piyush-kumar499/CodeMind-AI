@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 
 export default function WelcomeModal() {
-  const { showWelcome, dismissWelcome, profile, registerName } = useAuthStore();
+  const { showWelcome, welcomeType, dismissWelcome, profile, registerName } = useAuthStore();
   const navigate = useNavigate();
   const [visible, setVisible] = useState(false);
   const name = profile?.first_name || registerName.first || 'there';
@@ -23,6 +23,8 @@ export default function WelcomeModal() {
 
   if (!showWelcome) return null;
 
+  const isFirst = welcomeType === 'first';
+
   return (
     <div
       className={`fixed inset-0 z-[300] flex items-center justify-center transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}
@@ -40,17 +42,19 @@ export default function WelcomeModal() {
         </div>
 
         <h2 className="text-xl font-semibold text-text-primary mb-2">
-          Welcome, {name}!
+          {isFirst ? `Welcome, ${name}!` : `Welcome back, ${name}!`}
         </h2>
         <p className="text-sm text-text-secondary mb-7 leading-relaxed">
-          Your email has been verified. You're all set to start using CodeMind.
+          {isFirst
+            ? "Your email has been verified. You're all set to start using CodeMind."
+            : "Glad to see you again. You're all set to continue using CodeMind."}
         </p>
 
         <button
           onClick={handleGetStarted}
           className="px-8 py-2.5 bg-accent hover:bg-accent/90 text-white text-sm font-medium rounded-lg transition-colors"
         >
-          Get Started
+          {isFirst ? 'Get Started' : 'Continue'}
         </button>
       </div>
     </div>

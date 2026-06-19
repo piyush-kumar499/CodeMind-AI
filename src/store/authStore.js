@@ -14,6 +14,7 @@ export const useAuthStore = create((set, get) => ({
   otpEmail: '',
   registerName: { first: '', last: '' },
   showWelcome: false,
+  welcomeType: 'first',
 
   // --- OTP verification state ---
   otpAttempts: 4,
@@ -183,6 +184,7 @@ export const useAuthStore = create((set, get) => ({
     await get().refreshProfile();
     set({
       showWelcome: true,
+      welcomeType: 'first',
       otpSent: false,
       otpAttempts: 4,
       otpAttemptsExhausted: false,
@@ -240,6 +242,15 @@ export const useAuthStore = create((set, get) => ({
           return false;
         }
         set({ otpAttempts: 4, otpAttemptsExhausted: false });
+      } else if (profile && profile.email_verified) {
+        const { data: fullProfile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .single();
+        if (fullProfile) {
+          set({ profile: fullProfile, showWelcome: true, welcomeType: 'back' });
+        }
       }
     }
     return true;
