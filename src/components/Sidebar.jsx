@@ -219,7 +219,7 @@ function SidebarInner({ onMobileClose }) {
                   ) : (
                     <span className="flex-1 truncate text-sm leading-5">{truncate(chat.title)}</span>
                   )}
-                  <div className="hidden group-hover:flex items-center gap-0.5 ml-2">
+                  <div className="flex md:hidden group-hover:flex items-center gap-0.5 ml-2">
                     <button
                       onClick={(e) => { e.stopPropagation(); setRenaming(chat.id); setRenameValue(chat.title); }}
                       className="p-1 rounded hover:bg-bg-primary text-text-tertiary hover:text-text-secondary transition-colors"
@@ -317,7 +317,7 @@ function SidebarInner({ onMobileClose }) {
     <div className="fixed inset-0 z-[200] flex items-center justify-center" onClick={() => setSearchOpen(false)}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div
-        className="relative w-[480px] max-h-[75vh] bg-bg-secondary border border-border/80 rounded-2xl shadow-2xl shadow-black/25 flex flex-col animate-fade-in-up overflow-hidden"
+        className="relative w-[480px] max-w-[90vw] max-h-[75vh] bg-bg-secondary border border-border/80 rounded-2xl shadow-2xl shadow-black/25 flex flex-col animate-fade-in-up overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 border-b border-border">

@@ -331,7 +331,7 @@ function MessageInner({ message, isStreaming, onEdit, precedingUserMsg, onSwitch
 
         {/* Action bar for AI messages */}
         {!isUser && !editing && (
-          <div className="flex items-center gap-1.5 px-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1.5 px-1 mt-2 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
             <button onClick={handleCopy} className="p-1.5 rounded-lg text-text-tertiary hover:text-text-secondary hover:bg-bg-tertiary transition-colors" title="Copy">
               {copied ? (
                 <svg className="w-4 h-4 text-accent-success" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
@@ -374,7 +374,7 @@ function MessageInner({ message, isStreaming, onEdit, precedingUserMsg, onSwitch
 
         {/* Action bar for user messages */}
         {isUser && !editing && (
-          <div className="flex items-center gap-1.5 px-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity justify-end">
+          <div className="flex items-center gap-1.5 px-1 mt-1.5 md:opacity-0 md:group-hover:opacity-100 transition-opacity justify-end">
             <button onClick={handleCopy} className="p-1.5 rounded-lg text-text-tertiary hover:text-text-secondary hover:bg-bg-tertiary transition-colors" title={copied ? 'Copied!' : 'Copy'}>
               {copied ? (
                 <svg className="w-4 h-4 text-accent-success" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>

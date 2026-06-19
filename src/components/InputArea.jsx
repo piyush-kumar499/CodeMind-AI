@@ -783,7 +783,7 @@ export default function InputArea({ onTyping, centered }) {
       {showProviderModal && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60" onClick={closeProviderModal} />
-          <div className="relative w-[420px] max-h-[80vh] bg-bg-secondary border border-border rounded-2xl shadow-2xl animate-fade-in overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="relative w-[420px] max-w-[90vw] max-h-[80vh] bg-bg-secondary border border-border rounded-2xl shadow-2xl animate-fade-in overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-text-primary">{providerStep === 'form' ? 'Add Provider' : 'Configure Models'}</h2>

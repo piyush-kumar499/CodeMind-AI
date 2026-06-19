@@ -289,7 +289,7 @@ export default function MessageFeed() {
             ) : (
               <>
                 <span
-                  className={`text-sm font-medium text-text-primary ${readOnly ? '' : (showFullTitle ? '' : 'truncate max-w-[200px]')}`}
+                  className={`text-sm font-medium text-text-primary ${readOnly ? '' : (showFullTitle ? '' : 'truncate max-w-[200px] max-md:max-w-[130px]')}`}
                   onClick={() => setShowFullTitle(true)}
                   style={showFullTitle ? {} : undefined}
                 >{title}</span>
