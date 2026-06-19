@@ -1,5 +1,4 @@
 import express from 'express';
-import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
@@ -14,24 +13,34 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY,
 );
 
-// --- Nodemailer transporter (like PHPMailer for Node) ---
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 587,
-  secure: false,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
+// --- Brevo transactional email helper ---
+async function sendBrevoEmail({ to, subject, text, html }) {
+  const senderEmail = process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER;
+  const senderName = process.env.BREVO_SENDER_NAME || 'CodeMind';
 
-// Verify SMTP connection on startup
-transporter.verify().then(() => {
-  console.log('SMTP connection verified');
-}).catch((err) => {
-  console.error('SMTP connection FAILED:', err.message);
-  console.error('Check SMTP_USER and SMTP_PASS in .env');
-});
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': process.env.BREVO_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(`Brevo API error (${response.status}): ${JSON.stringify(result)}`);
+  }
+
+  console.log(`Brevo messageId: ${result.messageId}`);
+}
 
 function generateOtp() {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -61,9 +70,8 @@ app.post('/api/send-otp', async (req, res) => {
       return res.status(500).json({ error: 'Failed to store OTP' });
     }
 
-    // Send email via Nodemailer
-    await transporter.sendMail({
-      from: `"CodeMind" <${process.env.SMTP_USER}>`,
+    // Send email via Brevo API
+    await sendBrevoEmail({
       to: email,
       subject: 'Your CodeMind Verification Code',
       text: `Your OTP code is: ${code}\n\nThis code expires in 10 minutes.`,
@@ -169,8 +177,7 @@ app.post('/api/resend-otp', async (req, res) => {
       return res.status(500).json({ error: 'Failed to store OTP' });
     }
 
-    await transporter.sendMail({
-      from: `"CodeMind" <${process.env.SMTP_USER}>`,
+    await sendBrevoEmail({
       to: email,
       subject: 'Your CodeMind Verification Code',
       text: `Your new OTP code is: ${code}\n\nThis code expires in 10 minutes.`,
@@ -225,8 +232,7 @@ app.post('/api/forgot-password/send-otp', async (req, res) => {
       return res.status(500).json({ error: 'Failed to store OTP' });
     }
 
-    await transporter.sendMail({
-      from: `"CodeMind" <${process.env.SMTP_USER}>`,
+    await sendBrevoEmail({
       to: email,
       subject: 'Reset Your CodeMind Password',
       text: `Your password reset OTP is: ${code}\n\nThis code expires in 10 minutes.`,
