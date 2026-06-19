@@ -48,6 +48,7 @@ export const useAuthStore = create((set, get) => ({
       }
 
       if (!session && currentStep !== 'verify-otp') {
+        get().stopSessionValidation();
         set({
           profile: null, authStep: 'unauthenticated', authLoading: false,
           otpEmail: '', otpSent: false, otpError: '',
@@ -67,21 +68,18 @@ export const useAuthStore = create((set, get) => ({
       if (i < retries - 1) await new Promise((r) => setTimeout(r, 1500));
     }
     if (!profile) {
-      // Don't overwrite verify-otp/authenticated if profile query fails (trigger might be slow)
-      const { authStep } = get();
-      if (authStep === 'loading' || authStep === 'unauthenticated') {
-        set({ authLoading: false, authStep: 'unauthenticated' });
-      } else {
-        set({ authLoading: false });
-      }
+      get().logout();
       return;
     }
+    const isVerified = profile.email_verified;
     set({
       profile,
-      authStep: profile.email_verified ? 'authenticated' : 'verify-otp',
+      authStep: isVerified ? 'authenticated' : 'verify-otp',
+      otpEmail: isVerified ? get().otpEmail : profile.email,
       authLoading: false,
     });
-    if (profile.email_verified) {
+    if (isVerified) {
+      get().startSessionValidation();
       try {
         const data = await loadAllUserData(user.id);
         const { useSettingsStore } = await import('../store/settingsStore');
@@ -124,6 +122,67 @@ export const useAuthStore = create((set, get) => ({
       } catch (e) {
         console.error('Failed to load user data:', e);
       }
+    }
+  },
+
+  // --- Validate user session (used by periodic check) ---
+  _validationTimer: null,
+
+  validateUserSession: async () => {
+    const { user, authStep } = get();
+    if (!user || authStep !== 'authenticated') return;
+
+    try {
+      const supabaseClient = (await import('../lib/supabase')).supabase;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.access_token) {
+        get().logout();
+        return;
+      }
+
+      const res = await fetch('/api/check-user-status', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (!data.valid) {
+        get().logout();
+      }
+    } catch (e) {
+      // Silently fail — don't logout on network errors
+    }
+  },
+
+  startSessionValidation: () => {
+    if (get()._validationTimer) clearInterval(get()._validationTimer);
+    const timer = setInterval(() => get().validateUserSession(), 60000);
+    set({ _validationTimer: timer });
+  },
+
+  stopSessionValidation: () => {
+    if (get()._validationTimer) {
+      clearInterval(get()._validationTimer);
+      set({ _validationTimer: null });
+    }
+  },
+
+  // --- Check user status (returns { valid, banned }) ---
+  checkUserStatus: async () => {
+    const { user } = get();
+    if (!user) return { valid: false };
+
+    try {
+      const supabaseClient = (await import('../lib/supabase')).supabase;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.access_token) return { valid: false };
+
+      const res = await fetch('/api/check-user-status', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${session.access_token}` },
+      });
+      return await res.json();
+    } catch {
+      return { valid: true }; // optimistic on network errors
     }
   },
 
@@ -272,11 +331,22 @@ export const useAuthStore = create((set, get) => ({
       set({ user: data.user, session: data.session, otpEmail: email, loginError: '' });
       const { data: profile } = await supabase
         .from('profiles')
-        .select('email_verified')
+        .select('email_verified, banned')
         .eq('id', data.user.id)
-        .single();
+        .maybeSingle();
 
-      if (profile && !profile.email_verified) {
+      if (!profile) {
+        await supabase.auth.signOut();
+        set({ loginError: 'Your account has been deleted.', user: null, session: null });
+        return false;
+      }
+      if (profile.banned) {
+        await supabase.auth.signOut();
+        set({ loginError: 'Your account has been suspended.', user: null, session: null });
+        return false;
+      }
+
+      if (!profile.email_verified) {
         const res = await fetch('/api/send-otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -304,6 +374,7 @@ export const useAuthStore = create((set, get) => ({
 
   // --- Logout ---
   logout: async () => {
+    get().stopSessionValidation();
     await supabase.auth.signOut();
     set({
       user: null, profile: null, session: null,

@@ -62,6 +62,8 @@ export default function InputArea({ onTyping, centered }) {
   const clearPendingSuggestion = useUiStore((s) => s.clearPendingSuggestion);
   const navigate = useNavigate();
   const authStep = useAuthStore((s) => s.authStep);
+  const checkUserStatus = useAuthStore((s) => s.checkUserStatus);
+  const logout = useAuthStore((s) => s.logout);
   const newChatSignal = useUiStore((s) => s.newChatSignal);
   const [searchQuery, setSearchQuery] = useState('');
   const [showProviderModal, setShowProviderModal] = useState(false);
@@ -280,6 +282,14 @@ export default function InputArea({ onTyping, centered }) {
       return;
     }
 
+    // Validate user still exists and is not banned before sending
+    const status = await checkUserStatus();
+    if (!status.valid) {
+      logout();
+      setError(status.banned ? 'Your account has been suspended.' : 'Your account is no longer active.');
+      return;
+    }
+
     setError('');
     onTyping?.();
 
@@ -368,7 +378,7 @@ export default function InputArea({ onTyping, centered }) {
         setStreaming(false);
       },
     });
-  }, [input, streaming, currentChatId, addMessage, updateMessage, setStreaming, renameChat, authStep, currentModel]);
+  }, [input, streaming, currentChatId, addMessage, updateMessage, setStreaming, renameChat, authStep, currentModel, checkUserStatus, logout]);
   handleSendRef.current = handleSend;
 
   const handleStop = () => {

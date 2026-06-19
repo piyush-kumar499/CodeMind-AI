@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
+import cors from 'cors';
+import crypto from 'crypto';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: resolve(__dirname, '..', '.env') });
@@ -43,10 +45,32 @@ async function sendBrevoEmail({ to, subject, text, html }) {
 }
 
 function generateOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 999999));
 }
 
+// --- In-memory rate limiter ---
+const rateLimitMap = new Map();
+function rateLimit(key, maxRequests = 5, windowMs = 60000) {
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
+  if (!entry || now - entry.start > windowMs) {
+    rateLimitMap.set(key, { start: now, count: 1 });
+    return true;
+  }
+  if (entry.count >= maxRequests) return false;
+  entry.count++;
+  return true;
+}
+// Clean up stale entries every 5 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of rateLimitMap) {
+    if (now - entry.start > 60000) rateLimitMap.delete(key);
+  }
+}, 300000);
+
 const app = express();
+app.use(cors());
 app.use(express.json());
 
 // --- Send OTP ---
@@ -54,6 +78,9 @@ app.post('/api/send-otp', async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: 'Email is required' });
+    if (!rateLimit(`otp:${email}`, 3, 60000)) {
+      return res.status(429).json({ error: 'Too many requests. Please wait before requesting another OTP.' });
+    }
 
     const code = generateOtp();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
@@ -130,7 +157,7 @@ app.post('/api/verify-otp', async (req, res) => {
       .from('profiles')
       .select('id')
       .eq('email', email)
-      .single();
+      .maybeSingle();
 
     if (profile) {
       await supabase
@@ -162,6 +189,9 @@ app.post('/api/resend-otp', async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: 'Email is required' });
+    if (!rateLimit(`resend:${email}`, 3, 60000)) {
+      return res.status(429).json({ error: 'Too many requests. Please wait before resending OTP.' });
+    }
 
     const code = generateOtp();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
@@ -206,16 +236,22 @@ app.post('/api/forgot-password/send-otp', async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: 'Email is required' });
+    if (!rateLimit(`forgot:${email}`, 3, 60000)) {
+      return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
+    }
 
-    // Check if a profile exists for this email
+    // Check if a profile exists for this email and is not banned
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id')
+      .select('id, banned')
       .eq('email', email)
-      .single();
+      .maybeSingle();
 
     if (!profile) {
       return res.status(404).json({ error: 'No account found with this email.' });
+    }
+    if (profile.banned) {
+      return res.status(403).json({ error: 'This account has been suspended.' });
     }
 
     const code = generateOtp();
@@ -252,6 +288,31 @@ app.post('/api/forgot-password/send-otp', async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error('forgot-password send-otp error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Check user status (banned / deleted) ---
+app.post('/api/check-user-status', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(authHeader.slice(7));
+    if (authErr || !user) return res.json({ valid: false });
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('id, banned')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (!profile) return res.json({ valid: false });
+    if (profile.banned) return res.json({ valid: false, banned: true });
+
+    res.json({ valid: true });
+  } catch (err) {
+    console.error('check-user-status error:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -301,13 +362,13 @@ app.post('/api/forgot-password/reset', async (req, res) => {
     }
 
     // Get the user by email via admin API
-    const { data: users, error: userErr } = await supabase
+    const { data: users } = await supabase
       .from('profiles')
       .select('id')
       .eq('email', email)
-      .single();
+      .maybeSingle();
 
-    if (userErr || !users) {
+    if (!users) {
       return res.status(404).json({ error: 'User not found' });
     }
 
