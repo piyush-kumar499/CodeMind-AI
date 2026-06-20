@@ -97,6 +97,13 @@ export const PLATFORM_PROVIDERS = [
       { id: 'platform/groq/qwen/qwen3-32b', name: 'Qwen 3 32B', context: 128000, speed: 'fast' },
     ],
   },
+  {
+    id: 'platform/local',
+    name: 'Local (llama.cpp)',
+    models: [
+      { id: 'platform/local/qwen2.5-1.5b', name: 'Qwen 2.5 1.5B', context: 32768, speed: 'fast' },
+    ],
+  }
 ];
 
 export function isPlatformModel(modelId) {

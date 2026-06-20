@@ -13,7 +13,12 @@ export async function sendChatCompletion({ messages, onToken, onDone, onError, s
   let provider, apiKey, modelForApi;
 
   if (isPlatformModel(currentModel)) {
-    if (currentModel.startsWith('platform/groq/')) {
+    if (currentModel.startsWith('platform/local/')) {
+      const baseUrl = import.meta.env.VITE_LOCAL_LLM_BASE_URL || 'http://localhost:8080/v1';
+      provider = { id: 'platform/local', name: 'Local (llama.cpp)', baseURL: baseUrl, active: true };
+      apiKey = 'sk-no-key-required';
+      modelForApi = currentModel.slice('platform/local/'.length);
+    } else if (currentModel.startsWith('platform/groq/')) {
       const envKey = import.meta.env.VITE_PLATFORM_GROQ_API_KEY;
       if (!envKey) return onError?.('Groq API key not configured');
       provider = { id: 'platform/groq', name: 'Groq', baseURL: 'https://api.groq.com/openai/v1', active: true };

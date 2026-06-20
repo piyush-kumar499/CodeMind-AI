@@ -61,12 +61,16 @@ function rateLimit(key, maxRequests = 5, windowMs = 60000) {
   entry.count++;
   return true;
 }
-// Clean up stale entries every 5 minutes
+// Clean up stale entries and expired/used OTPs every 5 minutes
 setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of rateLimitMap) {
     if (now - entry.start > 60000) rateLimitMap.delete(key);
   }
+  const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  supabase.from('otp_codes').delete().lt('created_at', cutoff).then(({ error }) => {
+    if (error) console.error('OTP cleanup error:', error.message);
+  }).catch(() => {});
 }, 300000);
 
 const app = express();
