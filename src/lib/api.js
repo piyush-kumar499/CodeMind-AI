@@ -14,7 +14,7 @@ export async function sendChatCompletion({ messages, onToken, onDone, onError, s
 
   if (isPlatformModel(currentModel)) {
     if (currentModel.startsWith('platform/local/')) {
-      const baseUrl = import.meta.env.VITE_LOCAL_LLM_BASE_URL || 'http://localhost:8080/v1';
+      const baseUrl = import.meta.env.VITE_LOCAL_LLM_BASE_URL || 'https://putt-facebook-cricket.ngrok-free.dev/v1';
       provider = { id: 'platform/local', name: 'Local (llama.cpp)', baseURL: baseUrl, active: true };
       apiKey = 'sk-no-key-required';
       modelForApi = currentModel.slice('platform/local/'.length);
@@ -68,6 +68,10 @@ export async function sendChatCompletion({ messages, onToken, onDone, onError, s
 
   if (currentProvider === 'nvidia' && !apiKey.startsWith('nvapi-')) {
     headers['NVCF_API_KEY'] = apiKey;
+  }
+
+  if (provider?.id === 'platform/local') {
+    headers['ngrok-skip-browser-warning'] = 'true';
   }
 
   const tryRequest = async (reqBody, reqHeaders) => {
