@@ -285,7 +285,7 @@ export async function forgotPasswordVerifyOtp(req, res) {
     // The reset endpoint accepts only this signed, short-lived proof. Without
     // it, anybody who knew an email address could change that account's
     // password.
-    const resetToken = createResetToken(email);
+    const resetToken = createResetToken(email, otp.id);
     return res.json({ success: true, resetToken });
   } catch (error) {
     logError('forgot-password/verify-otp', error);
@@ -305,11 +305,28 @@ export async function forgotPasswordReset(req, res) {
     if (String(password).length < 6) {
       return sendError(res, 400, 'Password must be at least 6 characters long.');
     }
-    if (!verifyResetToken(resetToken, email)) {
+    const resetPayload = verifyResetToken(resetToken, email);
+    if (!resetPayload) {
       return sendError(res, 400, 'Your reset session is invalid or has expired. Please request a new code.');
     }
 
     const supabase = getSupabaseAdmin();
+
+    // Consume the verified OTP atomically. The reset token is bound to this
+    // row, so a second request with the same token can never succeed.
+    const { data: consumed } = await supabase
+      .from('otp_codes')
+      .delete()
+      .eq('id', resetPayload.otpId)
+      .eq('email', email)
+      .not('verified_at', 'is', null)
+      .select('id')
+      .maybeSingle();
+
+    if (!consumed) {
+      return sendError(res, 400, 'Your reset session is invalid or has expired. Please request a new code.');
+    }
+
     const profile = await ensureProfileForEmail(supabase, email);
     if (!profile) return sendError(res, 404, 'No account was found with this email address.');
     if (profile.banned) return sendError(res, 403, 'This account has been suspended.');
@@ -320,7 +337,7 @@ export async function forgotPasswordReset(req, res) {
       return sendError(res, 500, 'Unable to update the password. Please try again.');
     }
 
-    // Password reset tokens and OTPs are single-use.
+    // Remove any other outstanding codes for this address.
     await supabase.from('otp_codes').delete().eq('email', email);
 
     return res.json({ success: true });

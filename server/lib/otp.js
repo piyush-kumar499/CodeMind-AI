@@ -34,12 +34,13 @@ function sign(value) {
     .digest('base64url');
 }
 
-export function createResetToken(email) {
+export function createResetToken(email, otpId) {
   const secret = getResetSecret();
   if (!secret) throw new Error('OTP_SECRET or SUPABASE_SERVICE_ROLE_KEY is required to issue reset tokens.');
 
   const payload = {
     email: normalizeEmail(email),
+    otpId: String(otpId || ''),
     exp: Date.now() + RESET_TOKEN_TTL_MS,
     nonce: crypto.randomBytes(16).toString('hex'),
   };
@@ -47,26 +48,29 @@ export function createResetToken(email) {
   return `${encoded}.${sign(encoded)}`;
 }
 
+// Returns the signed payload when valid, or null when the token is missing,
+// tampered with, expired or belongs to a different email.
 export function verifyResetToken(token, email) {
-  if (!token || typeof token !== 'string') return false;
+  if (!token || typeof token !== 'string') return null;
   const [encoded, signature] = token.split('.');
-  if (!encoded || !signature) return false;
+  if (!encoded || !signature) return null;
 
   const expected = sign(encoded);
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
 
   let payload;
   try {
     payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
   } catch {
-    return false;
+    return null;
   }
 
-  if (!payload?.email || payload.email !== normalizeEmail(email)) return false;
-  if (!payload.exp || payload.exp < Date.now()) return false;
-  return true;
+  if (!payload?.email || payload.email !== normalizeEmail(email)) return null;
+  if (!payload.exp || payload.exp < Date.now()) return null;
+  if (!payload.otpId) return null;
+  return payload;
 }
 
 export async function createOtpRecord(supabase, email) {
