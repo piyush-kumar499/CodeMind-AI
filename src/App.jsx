@@ -65,7 +65,7 @@ function AppShell() {
     if (isAuth && authStep === 'authenticated') {
       const bg = location.state?.bg;
       if (bg) navigate(bg, { replace: true });
-      else navigate(-1);
+      else navigate('/', { replace: true });
     }
   }, [isAuth, authStep, navigate, location]);
 
@@ -117,13 +117,13 @@ function AppShell() {
     }
     const bg = location.state?.bg;
     if (bg) navigate(bg, { replace: true });
-    else navigate(-1);
+    else navigate('/', { replace: true });
   };
   const closeAuth = () => {
     useAuthStore.getState().resetForgotFlow();
     const bg = location.state?.bg;
     if (bg) navigate(bg, { replace: true });
-    else navigate(-1);
+    else navigate('/', { replace: true });
   };
 
   if (!ready || authLoading) {

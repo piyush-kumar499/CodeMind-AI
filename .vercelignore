@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-ssr
+.env
+.env.*
+!.env.example
+*.log
+server-test.log
+supabase/.temp
+.git
+.vscode
+.idea
+server/node_modules
+.vercel

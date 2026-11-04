@@ -115,7 +115,7 @@ export async function saveChat(userId, chat) {
   rec.user_id = userId;
   if (chat.title !== undefined) rec.title = chat.title;
   if (chat.pinned !== undefined) rec.pinned = chat.pinned;
-  rec.created_at = chat.createdAt ? new Date(chat.createdAt).toISOString() : new Date().toISOString();
+  if (chat.createdAt) rec.created_at = new Date(chat.createdAt).toISOString();
   rec.updated_at = new Date().toISOString();
   const { error } = await supabase.from('chats').upsert(rec);
   if (error) throw error;
@@ -231,7 +231,7 @@ export async function createShareLink(token, chatId) {
 }
 
 export async function getExistingShareLink(token, chatId) {
-  const res = await fetch(`/api/chat-share-link/${chatId}`, {
+  const res = await fetch(`/api/chat-share-link?chatId=${encodeURIComponent(chatId)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
@@ -240,7 +240,7 @@ export async function getExistingShareLink(token, chatId) {
 }
 
 export async function getSharedChat(slug) {
-  const res = await fetch(`/api/shared-chat/${slug}`);
+  const res = await fetch(`/api/shared-chat?slug=${encodeURIComponent(slug)}`);
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Shared chat not found');
   return data;

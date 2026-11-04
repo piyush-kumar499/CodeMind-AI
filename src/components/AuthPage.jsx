@@ -16,7 +16,7 @@ const getPasswordStrength = (pw) => {
 };
 
 export default function AuthPage({ initialTab }) {
-  const { register, login, otpError, loginError, authLoading, authStep, otpEmail, otpAttempts, registerName, verifyOtp, resendOtp, logout } = useAuthStore();
+  const { register, login, otpError, loginError, authLoading, authStep, otpEmail, otpAttempts, profile, verifyOtp, resendOtp, logout } = useAuthStore();
   const storeSetState = useAuthStore.setState;
   const [tab, setTab] = useState(initialTab || 'login');
   const navigate = useNavigate();
@@ -166,6 +166,8 @@ export default function AuthPage({ initialTab }) {
     const ok = await verifyOtp({ email: otpEmail, code: otp });
     setOtpLoading(false);
     if (!ok) {
+      setOtpCode(['', '', '', '', '', '']);
+      otpInputs.current[0]?.focus();
       setOtpShake(true);
       setTimeout(() => setOtpShake(false), 500);
     }
@@ -180,9 +182,9 @@ export default function AuthPage({ initialTab }) {
 
   const handleUseDifferentEmail = async () => {
     await logout();
-    navigate('/auth/register', {
+    navigate('/auth/login', {
       replace: true,
-      state: { bg: location.state?.bg, prefill: { first_name: registerName.first, last_name: registerName.last } },
+      state: { bg: location.state?.bg },
     });
   };
 
@@ -230,7 +232,7 @@ export default function AuthPage({ initialTab }) {
             </div>
             <h2 className="text-xl font-semibold text-text-primary mb-2">Verify your email</h2>
             <p className="text-sm text-text-secondary mb-1">We sent a 6-digit code to</p>
-            <p className="text-sm text-text-primary font-semibold mb-6">{otpEmail}</p>
+            <p className="text-sm text-text-primary font-semibold mb-6">{otpEmail || profile?.email || ''}</p>
 
             <div className={`flex justify-center gap-2 md:gap-3 mb-6 ${otpShake ? 'animate-shake' : ''}`} onPaste={handleOtpPaste}>
               {otpCode.map((digit, i) => (
@@ -306,7 +308,7 @@ export default function AuthPage({ initialTab }) {
                 onClick={handleUseDifferentEmail}
                 className="text-xs text-text-tertiary hover:text-text-secondary transition-colors"
               >
-                Use a different email
+                Back to sign in
               </button>
             </div>
           </div>

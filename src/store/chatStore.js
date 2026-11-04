@@ -205,7 +205,10 @@ export const useChatStore = create(
   // Messages
   // ============================================================
   addMessage: async (msg) => {
-    const { currentChatId, messages } = get();
+    const { currentChatId, messages, chats } = get();
+    const chatId = msg.chatId || currentChatId;
+    if (!chatId) return null;
+
     const lastAiMsg = msg.role === 'user' && messages.length > 0
       ? [...getVisibleMessages(messages)].reverse().find((m) => m.role === 'assistant')
       : null;
@@ -213,8 +216,9 @@ export const useChatStore = create(
       ? { msgId: lastAiMsg.id, version: lastAiMsg.activeVersion ?? 0 }
       : undefined;
     const now = new Date().toISOString();
-    const message = { ...msg, id: generateId(), chatId: currentChatId, createdAt: now, parentVersionContext };
+    const message = { ...msg, id: generateId(), chatId, createdAt: now, parentVersionContext };
     const user = uid();
+
     if (user) {
       try {
         await dsSaveMessage(user, message);
@@ -222,7 +226,12 @@ export const useChatStore = create(
         console.error('Failed to save message to Supabase:', e);
       }
     }
-    const chat = { id: currentChatId };
+
+    const existingChat = chats.find((c) => c.id === chatId);
+    const chat = existingChat
+      ? { id: chatId, title: existingChat.title, createdAt: existingChat.createdAt, pinned: existingChat.pinned }
+      : { id: chatId };
+
     if (user) {
       try {
         await dsSaveChat(user, chat);
@@ -230,10 +239,11 @@ export const useChatStore = create(
         console.error('Failed to save chat to Supabase:', e);
       }
     }
+
     set((s) => ({
       messages: [...s.messages, message],
-      chats: s.chats.find((c) => c.id === currentChatId)
-        ? s.chats.map((c) => (c.id === currentChatId ? { ...c, updatedAt: now } : c))
+      chats: s.chats.find((c) => c.id === chatId)
+        ? s.chats.map((c) => (c.id === chatId ? { ...c, updatedAt: now } : c))
         : [{ ...chat, createdAt: now, updatedAt: now }, ...s.chats],
     }));
     return message;
@@ -322,8 +332,8 @@ export const useChatStore = create(
     set({ currentModel: model });
     const user = uid();
     if (user) {
-      dsLoadSettings(user.id).then((existing) => {
-        dsSaveSettings(user.id, { ...(existing || {}), currentModel: model });
+      dsLoadSettings(user).then((existing) => {
+        return dsSaveSettings(user, { ...(existing || {}), currentModel: model });
       }).catch((e) => console.error('Failed to save currentModel:', e));
     }
   },
@@ -333,8 +343,8 @@ export const useChatStore = create(
     const user = uid();
     if (user) {
       try {
-        const existing = await dsLoadSettings(user.id);
-        await dsSaveSettings(user.id, { ...(existing || {}), currentProvider: providerId });
+        const existing = await dsLoadSettings(user);
+        await dsSaveSettings(user, { ...(existing || {}), currentProvider: providerId });
       } catch (e) {
         console.error('Failed to save currentProvider:', e);
       }
@@ -540,7 +550,6 @@ export const useChatStore = create(
         await dsRemoveApiKey(user, providerId);
       } catch (e) { console.warn(e); }
     }
-    const state = get();
     set((s) => {
       const keys = { ...s.apiKeys };
       delete keys[providerId];
@@ -563,7 +572,9 @@ export const useChatStore = create(
 
     set((s) => ({ isLoadingModels: { ...s.isLoadingModels, [providerId]: true } }));
 
-    const baseUrl = providerId === 'nvidia' ? '/api/nvidia/v1' : provider.baseURL;
+    const baseUrl = providerId === 'nvidia'
+      ? '/api/proxy?provider=nvidia&path=v1'
+      : provider.baseURL;
     const endpoints = [`${baseUrl}/models`, `${baseUrl}/models?limit=100`];
 
     let lastErr = null;
@@ -614,9 +625,9 @@ export const useChatStore = create(
               // Save only enabled models to DB
               await dsSaveProvider(user, { ...provider, models: fullList.filter((m) => m.enabled) });
               // Cache full list in sessionStorage for instant restore on reload
-              const existing = getModelsCache(user.id) || {};
+              const existing = getModelsCache(user) || {};
               existing[providerId] = fullList;
-              setModelsCache(user.id, existing);
+              setModelsCache(user, existing);
             } catch (e) { console.warn('Failed to save provider models:', e); }
           }
           set((s) => ({
@@ -644,7 +655,7 @@ export const useChatStore = create(
 
     // Restore from sessionStorage cache first (instant, no API call)
     if (user) {
-      const cached = getModelsCache(user.id);
+      const cached = getModelsCache(user);
       if (cached) {
         const { enabledModels } = get();
         let hasUpdates = false;

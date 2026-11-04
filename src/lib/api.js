@@ -19,10 +19,10 @@ export async function sendChatCompletion({ messages, onToken, onDone, onError, s
       apiKey = 'sk-no-key-required';
       modelForApi = currentModel.slice('platform/local/'.length);
     } else if (currentModel.startsWith('platform/groq/')) {
-      const envKey = import.meta.env.VITE_PLATFORM_GROQ_API_KEY;
-      if (!envKey) return onError?.('Groq API key not configured');
-      provider = { id: 'platform/groq', name: 'Groq', baseURL: 'https://api.groq.com/openai/v1', active: true };
-      apiKey = envKey;
+      // The Groq key stays on the server. /api/proxy injects it, so the
+      // browser never receives the platform credential.
+      provider = { id: 'platform/groq', name: 'Groq', baseURL: '/api/proxy?provider=groq&path=v1', active: true };
+      apiKey = 'server-managed';
       modelForApi = currentModel.slice('platform/groq/'.length);
     } else {
       return onError?.(`Unknown platform model: ${currentModel}`);
@@ -75,7 +75,9 @@ export async function sendChatCompletion({ messages, onToken, onDone, onError, s
   }
 
   const tryRequest = async (reqBody, reqHeaders) => {
-    const baseUrl = provider.id === 'nvidia' ? '/api/nvidia/v1' : provider.baseURL;
+    const baseUrl = provider.id === 'nvidia'
+      ? '/api/proxy?provider=nvidia&path=v1'
+      : provider.baseURL;
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: reqHeaders,
@@ -163,7 +165,7 @@ export async function sendChatCompletion({ messages, onToken, onDone, onError, s
               finishReason = parsed.choices[0].finish_reason;
               callDone(); return;
             }
-          } catch {}
+          } catch { /* ignore malformed SSE lines */ }
         }
       }
     } else {

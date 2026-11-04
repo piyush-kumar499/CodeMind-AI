@@ -71,9 +71,9 @@ export default function ForgotPasswordModal() {
     e.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
     setLoading(true);
-    await sendForgotOtp(email.trim().toLowerCase());
+    const ok = await sendForgotOtp(email.trim().toLowerCase());
     setLoading(false);
-    setOtpCooldown(60);
+    if (ok) setOtpCooldown(60);
   };
 
   const handleOtpChange = (index, value) => {
@@ -115,6 +115,8 @@ export default function ForgotPasswordModal() {
     const ok = await verifyForgotOtp(otp);
     setOtpLoading(false);
     if (!ok) {
+      setOtpCode(['', '', '', '', '', '']);
+      otpInputs.current[0]?.focus();
       setOtpShake(true);
       setTimeout(() => setOtpShake(false), 500);
     }
@@ -298,7 +300,10 @@ export default function ForgotPasswordModal() {
                   <span className="text-text-tertiary">Resend code ({otpCooldown}s)</span>
                 ) : (
                   <button
-                    onClick={() => { sendForgotOtp(forgotEmail); setOtpCooldown(60); }}
+                    onClick={async () => {
+                      const ok = await sendForgotOtp(forgotEmail);
+                      if (ok) setOtpCooldown(60);
+                    }}
                     className="text-accent hover:text-accent/80 transition-colors"
                   >
                     Resend code
